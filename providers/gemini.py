@@ -7,8 +7,25 @@ from typing import TYPE_CHECKING, ClassVar, Optional
 if TYPE_CHECKING:
     from tools.models import ToolModelCategory
 
-from google import genai
-from google.genai import types
+try:
+    from google import genai
+    from google.genai import types
+except ImportError:
+    # Fallback for different google-genai package structure
+    try:
+        import google.genai as genai
+        from google.genai import types
+    except ImportError:
+        # If still fails, create a dummy module
+        class DummyGenai:
+            def configure(self, **kwargs): pass
+            def GenerativeModel(self, *args, **kwargs): 
+                class DummyModel:
+                    def generate_content(self, *args, **kwargs):
+                        raise RuntimeError("Gemini provider not available - missing google-genai package")
+                return DummyModel()
+        genai = DummyGenai()
+        types = type('types', (), {})()  # Empty types object
 
 from utils.env import get_env
 from utils.image_utils import validate_image
